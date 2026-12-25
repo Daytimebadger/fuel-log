@@ -182,7 +182,8 @@ tr.best td{color:var(--ok);font-weight:600}
 
 <script src="lib/tesseract.min.js"></script>
 <script src="cars.js"></script>
-<script>window.APP_VERSION='ad5367ca';</script>
+<script>window.APP_VERSION='11367ae5';</script>
+<script></script>
 <script></script>
 <script>
 (function(){
@@ -290,7 +291,7 @@ function parseSlip(raw){
   /* fuel */
   var fuelLine='';
   for(var i=0;i<lines.length&&!out.fuel;i++){var k=normKey(lines[i]);
-    for(var lk in S.learn.fuels)if(lk&&k.indexOf(lk)>=0){out.fuel=S.learn.fuels[lk];fuelLine=lines[i];break}
+    for(var lk in S.learn.fuels)if(lk&&(' '+k+' ').indexOf(' '+lk+' ')>=0){out.fuel=S.learn.fuels[lk];fuelLine=lines[i];break}
     if(!out.fuel)for(var r=0;r<FUEL_RULES.length;r++)if(FUEL_RULES[r][0].test(lines[i])&&!/total|vat|balance/i.test(lines[i])){out.fuel=FUEL_RULES[r][1];fuelLine=lines[i];break}}
   if(fuelLine)out._fuelKey=normKey(fuelLine.replace(/[\d.,]+|R\b/g,' ')).split(' ').slice(0,3).join(' ');
   /* total */
