@@ -87,6 +87,9 @@ tr.best td{color:var(--ok);font-weight:600}
 .carRow small{display:block;color:var(--mute);font-size:13px}
 .quick{margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 15px -apple-system,system-ui,sans-serif;min-height:40px;margin:0 8px 6px 0;cursor:pointer}
+.bkmodal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:25;background:rgba(10,12,15,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.bkcard{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;max-width:520px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.bkcard p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .spec{font-size:14px;color:var(--mute);margin-top:8px}
 .spec b{color:var(--ink)}
 </style>
@@ -177,8 +180,8 @@ tr.best td{color:var(--ok);font-weight:600}
     <datalist id="makes"></datalist><datalist id="models"></datalist>
     <div class="card">
       <strong>Rugsteun</strong>
-      <p class="note">Alles word net op hierdie foon gestoor.</p>
-      <button type="button" class="btn" id="bExport">Stoor rugsteun</button><button type="button" class="btn" id="bImport">Herstel</button>
+      <p class="note" id="bLast">Alles word net op hierdie foon gestoor.</p>
+      <button type="button" class="btn" id="bExport">Stoor data</button><button type="button" class="btn" id="bImport">Herstel data</button>
       <input type="file" id="impFile" accept=".json,application/json" hidden>
       <p class="msg" id="bMsg"></p>
     </div>
@@ -188,7 +191,8 @@ tr.best td{color:var(--ok);font-weight:600}
 
 <script src="lib/tesseract.min.js"></script>
 <script src="cars.js"></script>
-<script>window.APP_VERSION='bd6767fa';</script>
+<script>window.APP_VERSION='ed455da6';</script>
+<script></script>
 <script></script>
 <script></script>
 <script></script>
@@ -464,10 +468,25 @@ $('#carForm').addEventListener('click',function(e){var dl=e.target.getAttribute(
   S.cars=S.cars.filter(function(c){return c.id!==dl});S.logs=S.logs.filter(function(l){return l.car!==dl});if(S.carId===dl)S.carId=S.cars[0]?S.cars[0].id:null;save();carFormReset();render()});
 
 /* ---------- backup ---------- */
-$('#bExport').addEventListener('click',function(){var data=JSON.stringify({app:'fuel-log',v:1,saved:new Date().toISOString(),cars:S.cars,logs:S.logs,learn:S.learn},null,1);
-  var name='brandstof-rugsteun-'+new Date().toISOString().slice(0,10)+'.json',blob=new Blob([data],{type:'application/json'});
-  try{var f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name})['catch'](function(){});return}}catch(e){}
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1000);$('#bMsg').textContent='Gestoor: '+name});
+function lastBackup(){try{return +localStorage.getItem('fuel.lastBackup')||0}catch(e){return 0}}
+function backupDone(){try{localStorage.setItem('fuel.lastBackup',String(Date.now()))}catch(e){}showLast();$('#bMsg').className='msg ok';$('#bMsg').textContent='Data gestoor.'}
+function showLast(){var t=lastBackup();$('#bLast').textContent=t?'Laaste keer gestoor: '+new Date(t).toLocaleDateString('af-ZA',{day:'numeric',month:'long',year:'numeric'})+'.':'Alles word net op hierdie foon gestoor. Nog nie gestoor nie.'}
+function exportData(){var data=JSON.stringify({app:'fuel-log',v:1,saved:new Date().toISOString(),cars:S.cars,logs:S.logs,learn:S.learn},null,1);
+  var name='brandstof-data-'+dayStr(Date.now())+'.json',blob=new Blob([data],{type:'application/json'});
+  try{var f=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(backupDone)['catch'](function(){$('#bMsg').className='msg bad';$('#bMsg').textContent='Nie gestoor nie.'});return}}catch(e){}
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},1000);backupDone()}
+$('#bExport').addEventListener('click',exportData);
+/* monthly reminder: once a day at most, when there is data and the last save is over 30 days old */
+function backupPrompt(){var now=Date.now(),today=new Date().toDateString(),last=lastBackup(),p='';
+  try{p=localStorage.getItem('fuel.prompted')}catch(e){}
+  if(!S.logs.length||(last&&now-last<30*DAY)||p===today)return;
+  if(!last){var first=S.logs.reduce(function(m,l){return Math.min(m,l.t)},Infinity);if(now-first<7*DAY)return}
+  try{localStorage.setItem('fuel.prompted',today)}catch(e){}
+  var m=document.createElement('div');m.className='bkmodal';m.setAttribute('role','dialog');m.setAttribute('aria-label','Maandelikse rugsteun');
+  m.innerHTML='<div class="bkcard"><strong>Maandelikse rugsteun</strong><p>'+(last?'Laaste keer gestoor op '+new Date(last).toLocaleDateString('af-ZA',{day:'numeric',month:'long'})+'.':'Jou data is nog nie gestoor nie.')+'</p><div class="row2" style="margin-top:14px"><button type="button" class="btn pri" id="bkYes">Stoor data</button><button type="button" class="btn" id="bkNo">Later</button></div></div>';
+  document.body.appendChild(m);
+  m.querySelector('#bkNo').onclick=function(){m.remove()};
+  m.querySelector('#bkYes').onclick=function(){m.remove();exportData()}}
 $('#bImport').addEventListener('click',function(){$('#impFile').click()});
 $('#impFile').addEventListener('change',function(){var f=this.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){
   try{var j=JSON.parse(r.result);if(!j||!j.cars||!j.logs)throw 0;
@@ -550,7 +569,7 @@ function render(){
   renderCarSel();renderDash();if(v==='stats')renderStats();if(v==='cars')renderCars()}
 window.addEventListener('hashchange',render);
 if(!S.cars.length&&!location.hash)location.hash='#cars';
-render();loadPrices();
+render();loadPrices();showLast();setTimeout(backupPrompt,800);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)loadPrices()});
 $('#ver').textContent='Weergawe '+(window.APP_VERSION||'dev');
 /* test hooks */
