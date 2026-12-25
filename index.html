@@ -85,6 +85,8 @@ tr.best td{color:var(--ok);font-weight:600}
 .carRow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
 .carRow:last-child{border-bottom:0}
 .carRow small{display:block;color:var(--mute);font-size:13px}
+.quick{margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 15px -apple-system,system-ui,sans-serif;min-height:40px;margin:0 8px 6px 0;cursor:pointer}
 .spec{font-size:14px;color:var(--mute);margin-top:8px}
 .spec b{color:var(--ink)}
 </style>
@@ -156,6 +158,7 @@ tr.best td{color:var(--ok);font-weight:600}
     <div class="card" id="carList"></div>
     <form class="card" id="carForm" autocomplete="off">
       <strong id="cTitle">Voeg motor by</strong>
+      <div class="quick" id="quick"><button type="button" class="chip" data-mk="Volkswagen" data-md="T-Cross">VW T-Cross</button><button type="button" class="chip" data-mk="Toyota" data-md="Fortuner">Toyota Fortuner</button></div>
       <div class="row2">
         <div><label for="cMake">Maak</label><input id="cMake" list="makes" placeholder="Toyota"></div>
         <div><label for="cModel">Model</label><input id="cModel" list="models" placeholder="Hilux 2.4 GD-6"></div>
@@ -185,7 +188,8 @@ tr.best td{color:var(--ok);font-weight:600}
 
 <script src="lib/tesseract.min.js"></script>
 <script src="cars.js"></script>
-<script>window.APP_VERSION='b179d311';</script>
+<script>window.APP_VERSION='bd6767fa';</script>
+<script></script>
 <script></script>
 <script></script>
 <script></script>
@@ -450,6 +454,7 @@ $('#carForm').addEventListener('submit',function(e){e.preventDefault();
   assign(c,{name:name,make:make,model:model,year:+$('#cYear').value||null,tank:num($('#cTank').value)||null,fuel:$('#cFuel').value});
   if(!editing){S.cars.push(c);S.carId=c.id}save();carFormReset();render()});
 $('#cCancel').addEventListener('click',carFormReset);
+$('#quick').addEventListener('click',function(e){var mk=e.target.getAttribute('data-mk');if(!mk)return;$('#cMake').value=mk;$('#cModel').value=e.target.getAttribute('data-md');specLookup();$('#cYear').focus()});
 $('#carList').addEventListener('click',function(e){var id=e.target.getAttribute('data-edit'),dl=e.target.getAttribute('data-delcar');
   if(id){var c=S.cars.filter(function(x){return x.id===id})[0];editing=id;$('#cMake').value=c.make||'';$('#cModel').value=c.model||'';$('#cYear').value=c.year||'';$('#cName').value=c.name;$('#cTank').value=c.tank||'';$('#cFuel').value=c.fuel||'ULP 93';
     ['cTank','cFuel','cName'].forEach(function(i){$('#'+i).dataset.touched=1});$('#cTitle').textContent='Wysig '+c.name;$('#cSave').textContent='Stoor';$('#cCancel').hidden=false;
