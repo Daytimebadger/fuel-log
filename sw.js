@@ -1,6 +1,6 @@
 // Offline cache. The app shell refreshes with every update; the 11 MB reader is cached separately
 // and only downloaded again when it changes. prices.json is always fetched fresh when online.
-const SHELL = "fuel-shell-11367ae5", LIBS = "fuel-libs-7ef42071";
+const SHELL = "fuel-shell-b179d311", LIBS = "fuel-libs-7ef42071";
 const SHELL_FILES = ["./", "index.html", "cars.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"], LIB_FILES = ["lang/eng-traineddata-gz.wasm", "lib/core/tesseract-core-lstm.wasm.js", "lib/core/tesseract-core-simd-lstm.wasm.js", "lib/ocr-worker.js", "lib/tesseract.min.js", "lib/worker.min.js"];
 self.addEventListener("install", e => e.waitUntil((async () => {
   await (await caches.open(SHELL)).addAll(SHELL_FILES.map(u => new Request(u, { cache: "reload" })));

@@ -1,4 +1,4 @@
-# Fuel Log
+# Brandstof (Fuel Log)
 
 A phone-first fuel log: add your cars (make, model and year fill in tank size and fuel), scan fuel slips and odometer photos, and see L/100 km, distance and spend.
 
