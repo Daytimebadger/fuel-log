@@ -180,7 +180,7 @@ tr.best td{color:var(--ok);font-weight:600}
     </form>
     <datalist id="makes"></datalist><datalist id="models"></datalist>
     <div class="card">
-      <strong>Rugsteun</strong>
+      <strong>Data stoor</strong>
       <p class="note" id="bLast">Alles word net op hierdie foon gestoor.</p>
       <button type="button" class="btn" id="bExport">Stoor data</button><button type="button" class="btn" id="bImport">Herstel data</button>
       <input type="file" id="impFile" accept=".json,application/json" hidden>
@@ -192,7 +192,8 @@ tr.best td{color:var(--ok);font-weight:600}
 
 <script src="lib/tesseract.min.js"></script>
 <script src="cars.js"></script>
-<script>window.APP_VERSION='b158d3dc';</script>
+<script>window.APP_VERSION='ec27d5f9';</script>
+<script></script>
 <script></script>
 <script></script>
 <script></script>
@@ -484,8 +485,8 @@ function backupPrompt(){var now=Date.now(),today=new Date().toDateString(),last=
   if(!S.logs.length||(last&&now-last<30*DAY)||p===today)return;
   if(!last){var first=S.logs.reduce(function(m,l){return Math.min(m,l.t)},Infinity);if(now-first<7*DAY)return}
   try{localStorage.setItem('fuel.prompted',today)}catch(e){}
-  var m=document.createElement('div');m.className='bkmodal';m.setAttribute('role','dialog');m.setAttribute('aria-label','Maandelikse rugsteun');
-  m.innerHTML='<div class="bkcard"><strong>Maandelikse rugsteun</strong><p>'+(last?'Laaste keer gestoor op '+new Date(last).toLocaleDateString('af-ZA',{day:'numeric',month:'long'})+'.':'Jou data is nog nie gestoor nie.')+'</p><div class="row2" style="margin-top:14px"><button type="button" class="btn pri" id="bkYes">Stoor data</button><button type="button" class="btn" id="bkNo">Later</button></div></div>';
+  var m=document.createElement('div');m.className='bkmodal';m.setAttribute('role','dialog');m.setAttribute('aria-label','Data stoor');
+  m.innerHTML='<div class="bkcard"><strong>Data stoor</strong><p>'+(last?'Laaste keer gestoor op '+new Date(last).toLocaleDateString('af-ZA',{day:'numeric',month:'long'})+'.':'Jou data is nog nie gestoor nie.')+'</p><div class="row2" style="margin-top:14px"><button type="button" class="btn pri" id="bkYes">Stoor data</button><button type="button" class="btn" id="bkNo">Later</button></div></div>';
   document.body.appendChild(m);
   m.querySelector('#bkNo').onclick=function(){m.remove()};
   m.querySelector('#bkYes').onclick=function(){m.remove();exportData()}}
@@ -496,7 +497,7 @@ $('#impFile').addEventListener('change',function(){var f=this.files[0];this.valu
     j.cars.forEach(function(c){if(!cids[c.id])S.cars.push(c)});var n=0;j.logs.forEach(function(l){if(!ids[l.id]){S.logs.push(l);n++}});
     if(j.learn){['stations','fuels'].forEach(function(k){assign(S.learn[k],j.learn[k]||{})});assign(S.learn.chars,j.learn.chars||{})}
     if(!S.carId&&S.cars[0])S.carId=S.cars[0].id;save();render();$('#bMsg').className='msg ok';$('#bMsg').textContent=n+' inskrywings en '+j.cars.length+' motors herstel.'}
-  catch(e){$('#bMsg').className='msg bad';$('#bMsg').textContent='Dit is nie \'n rugsteunlêer nie.'}};r.readAsText(f)});
+  catch(e){$('#bMsg').className='msg bad';$('#bMsg').textContent='Dit is nie \'n Brandstof-datalêer nie.'}};r.readAsText(f)});
 
 /* ---------- logging: one form, slip and odometer together ---------- */
 var tankWarned=null;
