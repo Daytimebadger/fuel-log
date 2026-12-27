@@ -38,6 +38,8 @@ input,select{display:block;max-width:100%;-webkit-appearance:none;appearance:non
 select{-webkit-appearance:menulist-button;appearance:menulist-button}
 input[type=date]{text-align:left;line-height:22px}
 input::-webkit-date-and-time-value{text-align:left;margin:0}
+.chk{display:flex;align-items:center;color:var(--ink);font-size:16px;margin:14px 0 0}
+.chk input{width:22px;height:22px;min-height:0;margin:0 10px 0 0;-webkit-appearance:checkbox;appearance:checkbox}
 .btn.wide{width:100%;margin:16px 0 0}
 .row2 .btn{width:100%;margin:0;min-height:56px;font-size:17px}
 .btn.photo.dark{background:var(--panel);border-color:var(--panel)}
@@ -124,6 +126,7 @@ tr.best td{color:var(--ok);font-weight:600}
         <div><label for="fO">Odometer (km)</label><input id="fO" inputmode="numeric"></div>
         <div><label for="fT">Datum</label><input id="fT" type="date"></div>
       </div>
+      <label class="chk"><input type="checkbox" id="fP"> Nie vol gemaak nie</label>
       <button type="submit" class="btn pri wide">Stoor</button>
     </form>
     <datalist id="fuels"><option value="ULP 93"><option value="ULP 95"><option value="Diesel 10ppm"><option value="Diesel 50ppm"><option value="Diesel 500ppm"></datalist>
@@ -192,7 +195,8 @@ tr.best td{color:var(--ok);font-weight:600}
 
 <script src="lib/tesseract.min.js"></script>
 <script src="cars.js"></script>
-<script>window.APP_VERSION='ec27d5f9';</script>
+<script>window.APP_VERSION='5a7724c1';</script>
+<script></script>
 <script></script>
 <script></script>
 <script></script>
@@ -235,6 +239,12 @@ function fillsOf(L){return L.filter(function(l){return l.type==='fill'}).sort(fu
 /* more than 900 km between two fills means a slip was missed: that stretch is left out of L/100km */
 function gapsOf(L){var reads=readsOf(L);if(reads.length<2)return [];var at=mkAt(reads),g=[],prev={t:reads[0].t};
   fillsOf(L).forEach(function(f){if(f.t<reads[0].t){prev=f;return}var d=at(f.t)-at(prev.t);if(d>MAXKM)g.push({from:prev.t,to:f.t,d:d});prev=f});return g}
+/* full tank to full tank: the litres of every fill after a full tank, up to and including the next full tank, over the km between them.
+   Partial fills add their litres but don't close a stretch. A stretch with a missed slip (over 900 km between fills) is left out. */
+function tankSegs(fs,at){var segs=[],start=null,acc=0,bad=false,prev=null;
+  fs.forEach(function(f){if(start){acc+=f.litres;if(at(f.t)-at(prev.t)>MAXKM)bad=true}prev=f;
+    if(!f.partial){if(start){var km=at(f.t)-at(start.t);if(!bad&&km>0)segs.push({from:start.t,to:f.t,km:km,lit:acc})}start=f;acc=0;bad=false}});
+  return segs}
 function win(L,start,end){
   var reads=readsOf(L),fills=fillsOf(L),inP=fills.filter(function(f){return f.t>=start&&f.t<=end});
   var o={lit:0,cost:0,n:inP.length,dist:0,lp:null,used:0,nRead:reads.length,gaps:[]};
@@ -243,9 +253,9 @@ function win(L,start,end){
   var at=mkAt(reads),a=Math.max(start,reads[0].t),b=Math.min(end,reads[reads.length-1].t);if(b<=a)return o;
   o.dist=Math.max(0,at(b)-at(a));
   var fs=fills.filter(function(f){return f.t>=reads[0].t&&f.t<=reads[reads.length-1].t});
-  var before=fs.filter(function(f){return f.t<=a}).pop(),chain=(before?[before]:[]).concat(fs.filter(function(f){return f.t>a&&f.t<=b}));
   var km=0,fuel=0;
-  for(var i=1;i<chain.length;i++){var d=at(chain[i].t)-at(chain[i-1].t);if(d>MAXKM||d<=0)continue;km+=d;fuel+=chain[i].litres;o.used++}
+  tankSegs(fs,at).forEach(function(g){if(g.to>a&&g.to<=b){km+=g.km;fuel+=g.lit;o.used++}});
+  var lastF=fs[fs.length-1];o.pending=!!(lastF&&lastF.partial);
   o.gaps=gapsOf(L).filter(function(g){return g.to>a&&g.from<b});
   if(km>0&&fuel>0)o.lp=fuel/km*100;return o}
 function lifetime(L){
@@ -392,7 +402,7 @@ function tile(k,v){return '<div class="tile"><small>'+k+'</small><strong>'+esc(d
 function table(head,rows){return '<table><thead><tr>'+head.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'}
 function entryList(L){if(!L.length)return '<p class="empty">Nog niks vir hierdie motor nie.</p>';
   return L.map(function(l){var d=new Date(l.t).toLocaleString('af-ZA',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
-    var main=l.type==='fill'?N(l.litres,2)+' L · '+R(l.cost)+(l.fuel?' · '+esc(l.fuel):''):N(l.odo)+' km';
+    var main=l.type==='fill'?N(l.litres,2)+' L · '+R(l.cost)+(l.fuel?' · '+esc(l.fuel):'')+(l.partial?' · nie vol':''):N(l.odo)+' km';
     var sub=d+(l.type==='fill'&&l.station?' · '+esc(l.station):'')+(l.type==='fill'&&l.odo?' · '+N(l.odo)+' km':'');
     return '<div class="entry"><div>'+main+'<small>'+sub+'</small></div><button data-del="'+esc(l.id)+'" aria-label="Vee uit">Vee uit</button></div>'}).join('')}
 function renderStats(){
@@ -401,7 +411,7 @@ function renderStats(){
   [].forEach.call(document.querySelectorAll('#seg button'),function(b){b.className=b.getAttribute('data-p')===S.period?'on':''});
   $('#lp').textContent=w.lp?N(w.lp,1):'–';$('#sDist').textContent=w.dist?N(w.dist)+' km':'–';$('#sCost').textContent=w.cost?R(w.cost):'–';
   $('#sRkm').textContent=w.dist&&w.lp&&lt.ppl?R(w.lp/100*lt.ppl):'–';
-  $('#hint').textContent=w.nRead<2?'Twee odometerlesings nodig.':!w.lp?'Twee vulbeurte met odometer nodig.':'';
+  $('#hint').textContent=w.nRead<2?'Twee odometerlesings nodig.':!w.lp?'Twee vol tenks met odometer nodig.':w.pending?'Die laaste vul was nie vol nie: dit tel by die volgende vol tenk.':'';
   $('#gaps').innerHTML=w.gaps.map(function(g){return '<div class="gap">'+N(g.d)+' km tussen vulbeurte op '+esc(fmtDay(g.from))+' en '+esc(fmtDay(g.to))+'. Waarskynlik \'n strokie gemis, so dit tel nie in L/100 km nie.</div>'}).join('');
   $('#tiles').innerHTML=[tile('Verbruik',lt.lp?N(lt.lp,1)+' L/100':null),tile('Afstand per maand',lt.kmMonth?N(lt.kmMonth)+' km':null),
     tile('Per maand',lt.spendMonth?R(lt.spendMonth):null),tile('Gem. vul',lt.fillL?N(lt.fillL,1)+' L':null),
@@ -549,7 +559,7 @@ $('#form').addEventListener('submit',function(e){e.preventDefault();var c=car();
     if(!(L>0)||!(C>0)){msg('Vul liter en bedrag in.','bad');return}
     if(c.tank&&L>c.tank*1.08&&tankWarned!==L){tankWarned=L;msg('Meer as die '+c.tank+' L tenk. Tik weer Stoor as dit reg is.','bad');return}
     var ppl=C/L;if(ppl<12||ppl>45){msg(R(ppl)+'/L lyk verkeerd. Kontroleer liter en bedrag.','bad');return}
-    assign(entry,{type:'fill',litres:L,cost:C,fuel:$('#fF').value.trim(),station:$('#fS').value.trim()})}
+    assign(entry,{type:'fill',litres:L,cost:C,fuel:$('#fF').value.trim(),station:$('#fS').value.trim()});if($('#fP').checked)entry.partial=true}
   else if(odo>0)entry.type='odo';
   else{msg('Vul liter en bedrag of die odometer in.','bad');return}
   var lo=lastOdo();if(odo>0&&lo&&odo<lo&&!confirm(N(odo)+' km is minder as die vorige lesing ('+N(lo)+' km). Stoor tog?'))return;
